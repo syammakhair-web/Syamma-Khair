@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Syamma'Khair Hijab System</title>
+    <style>
+        /* Tema Warna: Pink Magenta senada Logo & Putih Bersih */
+        :root {
+            --pink-utama: #d81b7a; /* Warna Magenta senada logo */
+            --pink-muda: #fce4ec;
+            --hitam-soft: #2d3436;
+        }
+
+        body { font-family: 'Segoe UI', sans-serif; margin: 20px; background-color: #fff5f8; color: var(--hitam-soft); }
+        .header { text-align: center; margin-bottom: 30px; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
+        .logo { width: 180px; height: auto; margin-bottom: 10px; }
+        
+        .container { max-width: 1100px; margin: auto; display: flex; flex-wrap: wrap; gap: 20px; }
+        .panel { background: white; padding: 25px; border-radius: 15px; box-shadow: 0 10px 30px rgba(216, 27, 122, 0.1); flex: 1; min-width: 320px; border-top: 5px solid var(--pink-utama); }
+        .full-width { flex: 100%; }
+        
+        h2 { color: var(--pink-utama); border-bottom: 1px solid var(--pink-muda); padding-bottom: 10px; font-weight: 600; }
+        input, select { width: 95%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; outline: none; transition: 0.3s; }
+        input:focus { border-color: var(--pink-utama); box-shadow: 0 0 5px rgba(216, 27, 122, 0.2); }
+        
+        /* Tombol */
+        .btn-add { background-color: var(--pink-utama); color: white; border: none; padding: 14px; width: 100%; border-radius: 8px; cursor: pointer; font-weight: bold; transition: 0.3s; text-transform: uppercase; }
+        .btn-add:hover { background-color: #ad1457; transform: translateY(-2px); }
+        .btn-print { background-color: var(--hitam-soft); color: #fff; border: none; padding: 14px; width: 100%; border-radius: 8px; cursor: pointer; font-weight: bold; margin-top: 15px; }
+        .btn-delete { background-color: #ffebee; color: #c62828; border: 1px solid #ffcdd2; padding: 5px 10px; border-radius: 5px; cursor: pointer; font-size: 0.8em; }
+        
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+        th, td { padding: 12px; text-align: left; border-bottom: 1px solid #eee; }
+        th { background-color: var(--pink-muda); color: var(--pink-utama); font-size: 0.85em; text-transform: uppercase; }
+        
+        .total-section { font-size: 1.5em; font-weight: bold; color: var(--pink-utama); margin-top: 20px; border-top: 2px dashed var(--pink-muda); padding-top: 15px; display: flex; justify-content: space-between; }
+        .search-box { background-color: #fff; border: 1px solid var(--pink-muda); border-left: 4px solid var(--pink-utama); }
+
+        @media print {
+            .btn-add, .btn-delete, .btn-print, #stok-section, #input-kasir, .search-box, #laporan-section, h2 { display: none; }
+            body { background-color: white; padding: 0; }
+            .header { box-shadow: none; margin-bottom: 10px; }
+            .container { display: block; }
+            .panel { box-shadow: none; border: none; width: 100%; padding: 0; }
+            .total-section { border-top: 2px solid black; color: black; }
+        }
+    </style>
+</head>
+<body onload="muatData()">
+
+<div class="header">
+    <img src="logo-pink.jpg" alt="Logo Syamma'Khair" class="logo">
+    <p style="margin-top: -10px; color: #888; font-style: italic;">Hijab Premium, Nyaman & Stylish</p>
+</div>
+
+<div class="container">
+    <div class="panel" id="stok-section">
+        <h2>Persediaan Hijab</h2>
+        <input type="text" id="namaHijab" placeholder="Nama Model (contoh: Pashmina Pink)">
+        <input type="number" id="hargaHijab" placeholder="Harga Jual (Rp)">
+        <input type="number" id="jumlahStok" placeholder="Jumlah Stok">
+        <input type="number" id="diskonHijab" placeholder="Diskon (%)" value="0">
+        <button class="btn-add" onclick="simpanBarang()">Tambah Barang</button>
+
+        <h3>Cari di Stok</h3>
+        <input type="text" id="cariBarang" class="search-box" placeholder="Ketik nama hijab..." onkeyup="perbaruiTampilan()">
+        <table>
+            <thead><tr><th>Produk</th><th>Stok</th><th>Harga</th><th>Aksi</th></tr></thead>
+            <tbody id="tabelStok"></tbody>
+        </table>
+    </div>
+
+    <div class="panel" id="kasir-section">
+        <h2>Kasir Penjualan</h2>
+        <div id="input-kasir">
+            <select id="pilihBarang"></select>
+            <input type="number" id="qtyBeli" placeholder="Jumlah" min="1">
+            <button class="btn-add" onclick="tambahKeKeranjang()">Tambah Ke Nota</button>
+        </div>
+
+        <ul id="nota" style="list-style: none; padding: 0; margin-top: 20px;"></ul>
+        <div class="total-section">
+            <span>TOTAL</span>
+            <span>Rp <span id="grandTotal">0</span></span>
+        </div>
+        
+        <button class="btn-print" onclick="selesaikanTransaksi()">BAYAR & CETAK NOTA</button>
+        <button class="btn-delete" style="width:100%; margin-top:10px; background: none; border:none;" onclick="resetNota()">Batal</button>
+    </div>
+
+    <div class="panel full-width" id="laporan-section">
+        <h2>Laporan Penjualan</h2>
+        <table>
+            <thead><tr><th>Waktu</th><th>Barang Terjual</th><th>Total</th></tr></thead>
+            <tbody id="tabelLaporan"></tbody>
+        </table>
+        <button class="btn-delete" style="margin-top:20px" onclick="hapusLaporan()">Reset Laporan</button>
+    </div>
+</div>
+
+<script>
+    // Logika JavaScript tetap sama seperti sebelumnya
+    let gudang = [];
+    let riwayat = [];
+    let keranjangSekarang = [];
+    let totalBelanja = 0;
+
+    function muatData() {
+        const dataStok = localStorage.getItem('syamma_stok');
+        const dataLaporan = localStorage.getItem('syamma_laporan');
+        if (dataStok) gudang = JSON.parse(dataStok);
+        if (dataLaporan) riwayat = JSON.parse(dataLaporan);
+        perbaruiTampilan();
+        tampilkanLaporan();
+    }
+
+    function simpanKeMemori() {
+        localStorage.setItem('syamma_stok', JSON.stringify(gudang));
+        localStorage.setItem('syamma_laporan', JSON.stringify(riwayat));
+    }
+
+    function simpanBarang() {
+        const nama = document.getElementById("namaHijab").value;
+        const harga = parseInt(document.getElementById("hargaHijab").value);
+        const stok = parseInt(document.getElementById("jumlahStok").value);
+        const diskon = parseInt(document.getElementById("diskonHijab").value);
+        if(!nama || isNaN(harga)) return alert("Data tidak lengkap!");
+        gudang.push({ nama, harga, stok, diskon });
+        simpanKeMemori();
+        perbaruiTampilan();
+        document.querySelectorAll('#stok-section input').forEach(i => i.value = (i.id === "diskonHijab" ? "0" : ""));
+    }
+
+    function perbaruiTampilan() {
+        const tabel = document.getElementById("tabelStok");
+        const dropdown = document.getElementById("pilihBarang");
+        const keyword = document.getElementById("cariBarang").value.toLowerCase();
+        tabel.innerHTML = "";
+        dropdown.innerHTML = "<option value=''>-- Pilih Hijab --</option>";
+        gudang.forEach((item, index) => {
+            if (item.nama.toLowerCase().includes(keyword)) {
+                const hargaNet = item.harga - (item.harga * item.diskon / 100);
+                tabel.innerHTML += `<tr><td><strong>${item.nama}</strong></td><td>${item.stok}</td><td>${hargaNet.toLocaleString()}</td><td><button class="btn-delete" onclick="hapusBarang(${index})">x</button></td></tr>`;
+            }
+            if(item.stok > 0) dropdown.innerHTML += `<option value="${index}">${item.nama}</option>`;
+        });
+    }
+
+    function tambahKeKeranjang() {
+        const idx = document.getElementById("pilihBarang").value;
+        const qty = parseInt(document.getElementById("qtyBeli").value);
+        if(idx === "" || isNaN(qty)) return alert("Pilih barang!");
+        const item = gudang[idx];
+        if(qty > item.stok) return alert("Stok kurang!");
+        const hargaNet = item.harga - (item.harga * item.diskon / 100);
+        const subtotal = hargaNet * qty;
+        item.stok -= qty;
+        totalBelanja += subtotal;
+        keranjangSekarang.push(`${item.nama} (${qty}x)`);
+        document.getElementById("nota").innerHTML += `<li style="padding: 8px 0; border-bottom: 1px dashed #eee; display: flex; justify-content: space-between;"><span>${item.nama} (x${qty})</span><span>Rp ${subtotal.toLocaleString()}</span></li>`;
+        document.getElementById("grandTotal").innerText = totalBelanja.toLocaleString();
+        perbaruiTampilan();
+    }
+
+    function selesaikanTransaksi() {
+        if(keranjangSekarang.length === 0) return alert("Keranjang kosong!");
+        riwayat.push({ waktu: new Date().toLocaleString('id-ID'), detail: keranjangSekarang.join(", "), total: totalBelanja });
+        simpanKeMemori();
+        tampilkanLaporan();
+        window.print();
+        resetNota();
+    }
+
+    function tampilkanLaporan() {
+        const tabel = document.getElementById("tabelLaporan");
+        tabel.innerHTML = "";
+        riwayat.forEach(tr => {
+            tabel.innerHTML += `<tr><td>${tr.waktu}</td><td>${tr.detail}</td><td>Rp ${tr.total.toLocaleString()}</td></tr>`;
+        });
+    }
+
+    function resetNota() {
+        document.getElementById("nota").innerHTML = "";
+        document.getElementById("grandTotal").innerText = "0";
+        totalBelanja = 0;
+        keranjangSekarang = [];
+    }
+
+    function hapusBarang(index) {
+        if(confirm("Hapus barang?")) { gudang.splice(index, 1); simpanKeMemori(); perbaruiTampilan(); }
+    }
+
+    function hapusLaporan() {
+        if(confirm("Hapus laporan?")) { riwayat = []; simpanKeMemori(); tampilkanLaporan(); }
+    }
+</script>
+</body>
+</html>
